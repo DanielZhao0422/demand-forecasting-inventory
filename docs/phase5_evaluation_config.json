@@ -1,0 +1,297 @@
+{
+  "version": "phase5-proposal-v1",
+  "status": "proposal-awaiting-approval",
+  "phase4_configuration_sha256": "f50c154abfd2ed0f1bf23e3d114e01fd2af205d02085643a858da388937a3c15",
+  "phase4_decision_results_sha256": "cabff23c371430e7e761e3e8820d8223e8f19b37459bb462cab3a9d553b1bc28",
+  "phase4_forecast_manifest_sha256": "838aa0bf3d03305b757fb7c921aa8e996f296ecdc58d85f52b6579ea2269a559",
+  "phase4_issued_horizon_count": 6,
+  "phase3_configuration_sha256": "36ca4844a8e4b5211cb28755ff681f30810a62401e7197a99bf0902aa33f692c",
+  "source_manifest_sha256": "2dfcdcfdf662fd21b44bbd5a0349fbd84f78e70a716a36b78998a39ad9f1a918",
+  "source_revision": "8a9543bee53de0e2edc90881c2bbd2bfb711cc51",
+  "feature_registry": "phase2-origin-v1",
+  "eligibility": {
+    "forecast": "prior 28 calendar days have at least one observed date; assess full eligible population on complete targets",
+    "decision_roster": "28 observed prior days at episode origin; complete 42-day assessment paths; common fixed sales proxy, missing days never zero",
+    "primary_newsvendor": "complete common replay roster, aligned disjoint cycles",
+    "sensitivity": "alternate cycle alignment, full pre-origin available windows and later daytime-clear evaluation subset"
+  },
+  "models": [
+    "conventional",
+    "ses",
+    "ridge_standard",
+    "ridge_stockout",
+    "boost_standard",
+    "boost_stockout"
+  ],
+  "point_candidates": {
+    "ridge": {
+      "penalty": 0.001
+    },
+    "boost": {
+      "num_leaves": 31,
+      "iterations": 100
+    },
+    "conventional": {
+      "default": "mean7",
+      "5": "seasonal"
+    },
+    "ses_alpha": {
+      "default": 0.1,
+      "7": 0.2
+    }
+  },
+  "quantile_candidate": {
+    "num_leaves": 31,
+    "iterations": 100
+  },
+  "quantile_training": {
+    "modulus": 4,
+    "bucket": 0,
+    "objective": "quantile",
+    "sample_is_training_only": true
+  },
+  "crossing": "report raw and monotonically rearranged direct quantiles; sort row-wise at fixed levels then clip below zero; no interpolation or extrapolation",
+  "daily_horizons": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "protection_periods": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7
+  ],
+  "quantile_levels": [
+    0.1,
+    0.5,
+    0.6666666666666666,
+    0.8,
+    0.9
+  ],
+  "historical": {
+    "dates": [
+      "2025-06-02",
+      "2025-07-13"
+    ],
+    "point_issue_weekday": "Monday",
+    "point_origins": [
+      "2025-06-02",
+      "2025-06-09",
+      "2025-06-16",
+      "2025-06-23",
+      "2025-06-30",
+      "2025-07-07"
+    ],
+    "decision_issuance": "daily before sales; features refresh with t-1 as-of source feed",
+    "setting": "operational-shared-exogenous"
+  },
+  "fit": {
+    "first_weekly_origin": "2024-03-25",
+    "last_weekly_origin": "2025-05-26",
+    "training_outcome_cutoff": "2025-06-01",
+    "protected_parameter_refits": false,
+    "protected_recalibration": false,
+    "label_maturity": "training origin strictly before bank fit; full label end strictly before bank fit"
+  },
+  "calibration": {
+    "earlier_point_fit_date": "2025-05-05",
+    "earlier_point_label_cutoff": "2025-05-04",
+    "period": [
+      "2025-05-05",
+      "2025-05-18"
+    ],
+    "closed_out_of_sample": true,
+    "coverage_smoke_check": [
+      "2025-05-19",
+      "2025-06-01"
+    ],
+    "residual_methods": {
+      "1": "volume_scaled_grouped",
+      "2": "volume_scaled_grouped",
+      "3": "volume_scaled_grouped",
+      "4": "volume_scaled_grouped",
+      "5": "volume_scaled_grouped",
+      "7": "volume_scaled_grouped"
+    },
+    "residual_parameters": {
+      "sign": "observed minus point",
+      "candidates": [
+        "pooled_additive",
+        "volume_scaled_pooled",
+        "volume_scaled_grouped"
+      ],
+      "scale_floor": 0.25,
+      "volume_cutoffs": [
+        0.5,
+        2.0
+      ],
+      "minimum_group_cases": 500,
+      "minimum_group_dates": 7,
+      "selection": "one common method per horizon from policy-development average pinball across all six model families and five levels; ties in listed order"
+    },
+    "empirical_parameters": {
+      "history_calendar_days": 56,
+      "minimum_complete_windows": 8,
+      "fallback": "conventional point plus pooled raw residual quantiles"
+    }
+  },
+  "newsvendor": {
+    "horizons": [
+      1,
+      3,
+      7
+    ],
+    "overage": 1,
+    "ratios": [
+      1,
+      2,
+      4
+    ],
+    "primary_horizon": 3,
+    "primary_ratio": 4,
+    "buffer_multipliers_by_period_ratio": {
+      "1": {
+        "1": 0,
+        "2": 0.5,
+        "4": 1
+      },
+      "2": {
+        "1": 0,
+        "2": 0.5,
+        "4": 1
+      },
+      "3": {
+        "1": 0,
+        "2": 0.5,
+        "4": 1
+      },
+      "4": {
+        "1": 0,
+        "2": 0.5,
+        "4": 1
+      },
+      "5": {
+        "1": 0.25,
+        "2": 0.5,
+        "4": 1
+      },
+      "7": {
+        "1": 0,
+        "2": 0.25,
+        "4": 1
+      }
+    },
+    "buffer_scale": "conventional May OOF MAE per horizon",
+    "primary_forecast_contrast": [
+      "buffered__ridge_stockout",
+      "buffered__conventional"
+    ],
+    "practical_policy_from_development": "residual__boost_stockout",
+    "fixed_comparison_reference": "pooled__conventional"
+  },
+  "sequential": {
+    "primary": {
+      "lead": 1,
+      "review": 1,
+      "holding": 1,
+      "shortage": 4
+    },
+    "stress": {
+      "lead": [
+        0,
+        2
+      ],
+      "review": [
+        1,
+        3
+      ],
+      "holding": 1,
+      "shortage": [
+        1,
+        2,
+        4
+      ]
+    },
+    "warmup_days": 7,
+    "initial_stock_days": 2,
+    "initial_pipeline": "empty",
+    "terminal": "continuing orders; report closing and in-transit quantities; charge one extra closing holding day separately",
+    "sensitivities": [
+      "empty_start",
+      "incoming_day_1",
+      "last_3_days_runoff"
+    ],
+    "scenario_count": 13,
+    "cohort": {
+      "structurally_verified": true,
+      "prior_eligible": 9875,
+      "paths": 8681
+    },
+    "warmup": [
+      "2025-06-02",
+      "2025-06-08"
+    ],
+    "scored": [
+      "2025-06-09",
+      "2025-07-13"
+    ]
+  },
+  "official": {
+    "dates": [
+      "2025-07-14",
+      "2025-07-20"
+    ],
+    "issued": "2025-07-14",
+    "predict_every_roster_key": true,
+    "future_weather_primary_fit": false,
+    "separate_weather_allowlist": true,
+    "mask": "psd >= 0 and stock_hour6_22_cnt = 0",
+    "scorer_parity": "requires authorized reference metadata and fixtures before use",
+    "cold_start": [
+      "past 28-day product mean",
+      "past 28-day store mean",
+      "past 28-day global mean"
+    ]
+  },
+  "policies": [
+    "unbuffered_point",
+    "buffered_point",
+    "residual_quantile",
+    "empirical_quantile",
+    "direct_quantile",
+    "static_base_stock",
+    "constant_order"
+  ],
+  "metrics": {
+    "point_primary": "pooled WAPE",
+    "probabilistic_primary": "mean pinball over five equal-weight levels",
+    "newsvendor_primary": "mean matched 3-day 4:1 scenario loss",
+    "sequential_primary": "mean scored series-day holding plus shortage penalty",
+    "secondary": [
+      "MAE",
+      "MSE",
+      "WPE",
+      "quantile coverage below and at",
+      "interval coverage",
+      "interval width",
+      "interval score",
+      "fill",
+      "cycle service",
+      "holding",
+      "shortage",
+      "terminal stock and pipeline"
+    ]
+  },
+  "seed": 20261129,
+  "missing_prediction": "fail on missing/nonfinite/negative required predictions; remove missing outcomes only from scoring and record support; stop the whole replay for a missing matched issuance",
+  "protected_access": "Phase 4 cannot open; separately approved executor required",
+  "failure_handling": "stop, preserve hashes and outcomes, require approval for design changes or repeats",
+  "protocol_document_sha256": "73654607b5362656bb91e0a02aad56498a459b8637a43ed5e0fe520eb4f7958e"
+}

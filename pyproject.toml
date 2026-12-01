@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "demand-forecasting-inventory"
+version = "0.1.0"
+description = "Retail forecasting and simulated replenishment research"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2", "ruff==0.17.6"]
+benchmark = ["numpy==2.3.3", "pandas==2.3.3"]
+plots = ["matplotlib==3.11.2"]
+freshretail = ["duckdb==1.5.4", "pyarrow==24.0.0", "numpy==2.3.3"]
+ml = ["lightgbm==4.6.0", "scipy==1.16.3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

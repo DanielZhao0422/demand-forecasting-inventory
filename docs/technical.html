@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Data lineage, models, protected evaluation, and reproducibility notes for an independent forecasting and replenishment study.">
+  <title>Technical notes · Demand Forecasting &amp; Inventory Optimization</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Demand Forecasting &amp; Inventory Optimization</a>
+    <nav aria-label="Main navigation"><a href="./">Case study</a><a href="technical.html" aria-current="page">Technical notes</a><a class="button" href="demo/">Open the demo</a></nav>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="demo-title"><p class="eyebrow">Technical notes</p><h1>How the evidence was built</h1><p>Data lineage, model design, evaluation controls, and reproducibility for technical reviewers.</p></div>
+    <nav class="demo-nav" aria-label="Technical notes sections"><a href="#pipeline">Pipeline</a><a href="#validation">Validation</a><a href="#ledger-design">Ledger</a><a href="#reproduce">Reproduction</a><a href="#attribution">Attribution</a></nav>
+    <section id="pipeline" class="chapter">
+      <h2>Calendar-aware analytical pipeline</h2>
+      <p>DuckDB SQL operates on pinned source Parquet. The analytical contract defines daily records, store and item dimensions, and an eligibility view. Calendar joins enforce exact lag dates. Historical windows aggregate recorded observations and carry coverage counts. An absent date stays missing and explicit zero sales remain valid.</p>
+      <p>Before each forecast origin, the worker receives only the previous days' observations. The registry defines lag, rolling-mean, variability, activity, price and weather inputs from prior records along with deterministic calendar features. The stockout arm adds prior daytime flags and unflagged exposure measures.</p>
+      <p>Ridge uses fold-fitted scaling and missingness indicators. LightGBM fits tree ensembles with native missing-value routing. The development search uses fixed chronological folds, shared scoring keys, and three anchor targets. A fixed pair sample bounds selection cost. Final point training uses mature labels through June 1 and then freezes parameters. Separate direct cumulative models predict protection totals.</p>
+      <p>Residual calibrators use out-of-fold forecasts issued May 5–18 and grouped adjustments determined by historical series attributes and support. Direct LightGBM regressors minimize quantile-specific pinball loss at five levels and rearrange crossing predictions by sorting and clipping. Only the cumulative one-day interval maps directly to the first daily horizon.</p>
+    </section>
+    <section id="validation" class="chapter">
+      <h2>Protected evaluation and official parity</h2>
+      <p>Hash-bound source and executable manifests identify the research configuration. The application-level broker enforces origin timing. Workers consume scoped bundles, then seal forecast and policy artifacts before the evaluator joins outcomes. Forecast comparisons use common keys per target. Decision comparisons use complete fixed paths and shared exogenous historical information.</p>
+      <p>Historical intervals use 1,000 paired store-cluster percentile draws with seed 20261129. The dates are fixed in every draw. Ratio metrics recompute numerator and denominator on the resampled contributions.</p>
+      <p>The official forecast window is July 14–20, 2025, with operational features available through July 13. The organizer reference encodes IDs as strings, and the official target stores numeric IDs. A separately versioned official adapter accepts canonical decimal representations, rejects ambiguous identifiers and duplicate keys, and aligns one-to-one. It verifies exact sales and daytime stockout counts, prior-sales means with the frozen numerical tolerance, and the same mask. Independent metrics are calculated on each original sealed forecast.</p>
+      <p><a href="./#historical">Historical results</a> · <a href="./#benchmark">Official benchmark</a> · <a href="demo/#metrics">Horizon and calibration tables</a></p>
+    </section>
+    <section id="ledger-design" class="chapter">
+      <h2>Inventory state and policy inputs</h2>
+      <p>The isolated order experiment assumes zero initial stock and immediate availability. It prices excess and shortage separately. The sequential ledger receives due quantities, computes on-hand plus outstanding inventory position, places eligible orders, then serves the fixed sales proxy. The issue horizon must equal lead plus review. Quantile stock targets in sequential replay are policy heuristics.</p>
+      <p>The browser ports the frozen event order and the four boundary variants. It reads precomputed forecasts and computes quantities and replay costs on demand. Quantile policies use exact archived levels. Unsupported ratios leave the recommendation unavailable. The order loss shown against one realized outcome is retrospective. The demo has no model-implied expected-loss estimate because five quantiles do not specify the full predictive distribution.</p>
+      <p>Illustrations are selected from the 8,681 complete replay cases using information available at the first origin. The exporter picks distinct paths nearest the 25th, 50th or 75th percentile of prior mean volume and the 90th percentile of historical stockout share and zero-sales frequency. Ties follow source pair order. Illustrations expose behavior under different histories. Aggregate conclusions use the full frozen cohort.</p>
+      <p>The historical empirical policy uses complete lookback windows and falls back to pooled residuals when too few are available. The demo preserves the issued policy values, including its fallback when applicable.</p>
+    </section>
+    <section id="reproduce" class="chapter">
+      <h2>Reproduce the presentation</h2>
+      <p>The static case study and application require a web server and a modern browser. From the repository root on Windows, run:</p>
+      <pre><code>python -m http.server 8000 --bind 127.0.0.1 --directory docs</code></pre>
+      <p>Open <a href="./">the case study</a> or <a href="demo/">the lab</a> from the preview. The export script takes the verified local results and receipts as inputs. The public manifest records source and export SHA-256 hashes, units, transformations and configuration identity. The repository README points to the exact implementation and locally verified research steps.</p>
+      <p><a href="assets/data/manifest.json">Public evidence manifest</a> · <a href="assets/data/results.json">Aggregate evidence</a></p>
+    </section>
+    <section id="attribution" class="chapter">
+      <h2>Attribution and distribution</h2>
+      <p>Source data are from Dingdong-Inc (2026), <cite>FreshRetailNet-LT</cite>, v1.0, on Hugging Face. The release card declares CC BY 4.0. The displayed adaptation extracts selected dates and anonymous store–product pairs, uses daytime stockout summaries, and derives forecasts, aggregate errors and hypothetical policy replays.</p>
+      <p>The official comparison exposes aggregate locally computed scores. The organizer reference files and row-level official outcomes are kept outside the presentation. The interactive paths use the licensed historical training release and project-generated forecasts. No retailer or organizer endorsement is implied.</p>
+      <p><a href="https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT/tree/8a9543bee53de0e2edc90881c2bbd2bfb711cc51">Pinned dataset revision</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://arxiv.org/abs/2505.16319v3">Versioned methodology paper</a></p>
+    </section>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><p>Demand Forecasting &amp; Inventory Decision Engine</p><a href="./">Back to the case study</a></div></footer>
+</body>
+</html>

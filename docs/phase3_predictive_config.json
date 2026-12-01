@@ -1,0 +1,63 @@
+{
+  "version": "phase3-operational-v1",
+  "feature_registry_version": "phase2-origin-v1",
+  "information_setting": "operational",
+  "first_training_origin": "2024-03-25",
+  "train_origin_step_days": 7,
+  "selection_origins": ["2025-03-03", "2025-03-10", "2025-03-17"],
+  "assessment_origin": "2025-03-24",
+  "outcome_cutoff": "2025-03-30",
+  "training_label_availability": "label_end < fit_origin; train_origin < fit_origin",
+  "refit": "expanding from first_training_origin before each Monday; exact seven-date score block",
+  "day_horizons": [1, 2, 3, 4, 5, 6, 7],
+  "protection_periods": [1, 2, 3, 4, 5, 7],
+  "tuning_targets": ["day_1", "day_7", "protection_3"],
+  "training_population": "any pair with at least one recorded observation on the prior 28 calendar days; only mature observed labels",
+  "evaluation_population": "all eligible pairs forecast, target-observed common support scored, complete cumulative windows only",
+  "feature_sets": {
+    "standard": ["lag1","lag7","lag14","lag28","mean7","mean28","sd28","n28","zero_share","activity28","discount28","temperature7","rain7","humidity7","wind7","origin_weekday_sin","origin_weekday_cos","annual_sin","annual_cos"],
+    "stockout": ["flag_share28","daytime_flags28","flagged_hours7","positive_flagged28","unflagged_hours28","sales_per_unflagged_hour28","flags_lag1","clear_mean28"]
+  },
+  "conventional": ["last", "mean7", "mean28", "seasonal", "weekday", "availability_mean"],
+  "ses_alphas": [0.1, 0.2, 0.4],
+  "ridge_penalties": [0.001, 0.01, 0.1],
+  "boost_grid": [
+    {"num_leaves": 15, "iterations": 100},
+    {"num_leaves": 15, "iterations": 300},
+    {"num_leaves": 31, "iterations": 100},
+    {"num_leaves": 31, "iterations": 300}
+  ],
+  "boost_fixed": {
+    "objective": "regression", "learning_rate": 0.05, "min_data_in_leaf": 100,
+    "max_depth": -1, "feature_fraction": 1.0, "bagging_fraction": 1.0, "bagging_freq": 0,
+    "lambda_l1": 0.0, "lambda_l2": 0.0, "max_bin": 255,
+    "deterministic": true, "force_col_wise": true, "num_threads": 4,
+    "seed": 20261129, "data_random_seed": 20261129, "verbosity": -1
+  },
+  "early_stopping": false,
+  "selection": {
+    "conventional": "minimum pooled WAPE across folds on all daily horizons together, or on each direct protection period",
+    "ml": "mean of anchor-specific WAPEs pooled across selection folds; same hyperparameters for every target",
+    "fixed_ablation": "use standard-selected configuration for both arms",
+    "independent": "select each arm on the same trials and scoring support",
+    "ties": "configuration order",
+    "failure": "record failed trial; require all planned folds and anchors for selection; fail assessment rather than dropping forecasts"
+  },
+  "complementary_metrics": ["wpe", "mae", "mse", "series_equal_mae", "series_equal_mase7"],
+  "diagnostic_segments": {
+    "mean28": [0.5, 2.0], "zero_share": [0.01, 0.25], "flag_share28": [0.01, 0.5],
+    "n28": [7, 28], "sd28": [0.5, 1.5], "age_days": [90, 365]
+  },
+  "resources": {
+    "feature_buckets": 8, "tuning_train_modulus": 4, "tuning_train_bucket": 0,
+    "duckdb_memory": "2GB", "duckdb_threads": 4, "max_train_rows_per_target": 800000,
+    "max_tuning_fits": 126, "feasibility_seconds_limit": 300
+  },
+  "seed": 20261129,
+  "protection": {
+    "later_forecast_selection": ["2025-03-31", "2025-05-04"],
+    "calibration_policy": ["2025-05-05", "2025-06-01"],
+    "protected_historical": ["2025-06-02", "2025-07-13"],
+    "official": ["2025-07-14", "2025-07-20"]
+  }
+}

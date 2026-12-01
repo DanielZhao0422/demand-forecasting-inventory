@@ -1,0 +1,41 @@
+# Local inputs and generated artifacts
+/data/
+/outputs/
+/artifacts/
+/models/
+*.duckdb
+*.duckdb.wal
+/.tmp/duckdb_temp_storage_*.tmp
+*.db
+*.sqlite*
+*.parquet
+*.pkl
+*.joblib
+
+# Python environments and build products
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+.codex/
+.agents/
+.aws/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

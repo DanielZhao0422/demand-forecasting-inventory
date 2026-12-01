@@ -1,0 +1,44 @@
+{
+  "historical": {
+    "manifest": "docs/source_manifest.json",
+    "revision": "8a9543bee53de0e2edc90881c2bbd2bfb711cc51",
+    "sha256": "e744c537ed16a8254c50f8456de7c5614866d4d8b6787e3cc3b67be02ea2f1e3"
+  },
+  "official": {
+    "protocol": "frn-forecast-20250714-20-v1",
+    "predictions": ["store_id", "product_id", "dt", "prediction"],
+    "operational_projection": ["store_id", "product_id", "dt"],
+    "benchmark_weather_allowlist": ["precpt", "avg_temperature", "avg_humidity", "avg_wind_level"],
+    "prohibited": ["sale_amount", "hours_sale", "hours_stock_status", "stock_hour6_22_cnt", "psd"],
+    "label_projection": ["store_id", "product_id", "dt", "sale_amount", "stock_hour6_22_cnt", "psd"],
+    "psd": "Arithmetic mean of available recorded sale_amount per pair for 2025-06-02 through 2025-07-13, both inclusive. Missing historical days contribute neither zeros nor observations. Upstream rejects absent pair PSD.",
+    "target": {
+      "url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT/resolve/8a9543bee53de0e2edc90881c2bbd2bfb711cc51/data/eval.parquet?download=true",
+      "file": "data/raw/freshretailnet-lt/official/eval.parquet",
+      "bytes": 2009424,
+      "sha256": "370ca7f995d2a059744e1659eb681e60db694bec2f80a84252426afdd2b6d626",
+      "checksum_evidence": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT/commit/01c3bb306415e09d3ccd2fe762f33eb3aeb2affd",
+      "expected_rows": 70000
+    },
+    "template": {
+      "url": "https://huggingface.co/spaces/Dingdong-Inc/FreshRetailNet-LT-Leaderboard/resolve/50efdb1171c18b5583588770cf49752c49775f7d/data/sample_submission.csv",
+      "file": "data/raw/freshretailnet-lt/official/sample_submission.csv",
+      "sha256": null,
+      "use": "Optional cross-check. Operational roster can be projected from target keys under separate authorization."
+    },
+    "reference_metadata": {
+      "url": "https://huggingface.co/spaces/Dingdong-Inc/FreshRetailNet-LT-Leaderboard/resolve/50efdb1171c18b5583588770cf49752c49775f7d/data/reference.json",
+      "file": "data/raw/freshretailnet-lt/official/reference.json",
+      "sha256": null
+    },
+    "reference": {
+      "url": "https://huggingface.co/spaces/Dingdong-Inc/FreshRetailNet-LT-Leaderboard/resolve/50efdb1171c18b5583588770cf49752c49775f7d/data/evaluation.parquet",
+      "file": "data/raw/freshretailnet-lt/official/evaluation.parquet",
+      "sha256": null,
+      "use": "Require SHA-256 from companion reference metadata and exact version agreement with the pinned target and train digests."
+    },
+    "evaluator_source": "https://huggingface.co/spaces/Dingdong-Inc/FreshRetailNet-LT-Leaderboard/blob/50efdb1171c18b5583588770cf49752c49775f7d/tools/evaluator.py",
+    "psd_source": "https://huggingface.co/spaces/Dingdong-Inc/FreshRetailNet-LT-Leaderboard/blob/50efdb1171c18b5583588770cf49752c49775f7d/tools/prepare_reference_base.py",
+    "availability": "Target and reference not acquired in Phase 5A. Publisher pointer captured at v1.0; verify pinned revision bytes on acquisition. Reference digest and exact release parity remain gated."
+  }
+}

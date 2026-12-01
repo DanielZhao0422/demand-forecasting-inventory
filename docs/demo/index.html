@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect historical retail forecasts, calculate order targets and replay replenishment policies.">
+  <title>Forecast &amp; Replenishment Lab</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script type="module" src="../assets/demo.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>Demand Forecasting &amp; Inventory Optimization</a>
+    <nav aria-label="Main navigation"><a href="../">Case study</a><a href="../technical.html">Technical notes</a><a href="./" aria-current="page">Demo</a></nav>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="demo-title">
+      <p class="eyebrow">Interactive demonstration</p>
+      <h1>Forecast &amp; Replenishment Lab</h1>
+      <p>Inspect archived forecasts, change the cost of ordering too much or too little, and replay the inventory ledger against recorded sales.</p>
+    </div>
+    <nav class="demo-nav" aria-label="Lab sections">
+      <a href="#explorer">Forecast explorer</a><a href="#optimizer">Order optimizer</a><a href="#accuracy">Forecast vs. decision</a>
+      <a href="#simulator">Inventory simulator</a><a href="#scenarios">Scenarios</a><a href="#metrics">Benchmark &amp; diagnostics</a>
+    </nav>
+    <p id="loading" role="status" class="subsection">Loading the verified results and illustrative series…</p>
+    <p id="error" role="alert" class="error subsection" hidden></p>
+    <noscript><p>Enable JavaScript to run the static, client-side demo.</p></noscript>
+    <div id="modules" hidden>
+      <section class="lab-section" id="explorer">
+        <h2>Demand forecast explorer</h2>
+        <p>Select a historical series and Monday forecast origin. The chart shows daily point forecasts and observed normalized sales.</p>
+        <div class="lab-layout">
+          <div class="controls">
+            <label>Historical series<select id="series"></select></label>
+            <label>Forecast origin<select id="origin"></select></label>
+            <label>Model family<select id="family"></select></label>
+            <label>Feature set<select id="features"><option value="stockout">Stockout-aware</option><option value="standard">Standard</option></select></label>
+            <label>Daily horizon<select id="days"></select></label>
+            <small id="series-note"></small>
+          </div>
+          <div>
+            <div id="forecast-chart"></div>
+            <details><summary>Daily data and forecasts</summary><div id="forecast-table"></div></details>
+          </div>
+        </div>
+      </section>
+      <section class="lab-section" id="optimizer">
+        <h2>Decision optimizer</h2>
+        <p>Calculate an immediately available order for the selected series and origin. The archived predictive distributions describe cumulative sales over the entire protection period.</p>
+        <div class="lab-layout">
+          <div class="controls">
+            <label>Forecast model<select id="order-model"></select></label>
+            <label>Uncertainty method<select id="order-method"></select></label>
+            <label>Protection period<select id="protection"></select></label>
+            <label>Overage penalty<select id="overage"></select></label>
+            <label>Shortage penalty<select id="shortage"></select></label>
+            <small>Penalties are per normalized unit. Distribution policies use exact archived levels. Common buffers exist at 1:1, 2:1 and 4:1.</small>
+          </div>
+          <div>
+            <p id="opt-context" class="muted"></p>
+            <div class="result-band" id="opt-summary" aria-live="polite"></div>
+            <p id="opt-note"></p>
+            <div id="opt-table"></div>
+            <details><summary>Cumulative quantiles and central 80% interval</summary><div id="quantiles"></div></details>
+          </div>
+        </div>
+      </section>
+      <section class="lab-section" id="accuracy">
+        <h2>Forecast accuracy vs. decision value</h2>
+        <p>Explore the matched historical comparisons. Each row uses the same cases for its candidate and reference.</p>
+        <div class="lab-layout">
+          <div class="controls">
+            <label>Evidence comparison<select id="comparison"></select></label>
+            <label>Shortage-to-overage ratio<select id="contrast-ratio"></select></label>
+          </div>
+          <div><p id="contrast-note" role="status"></p><div id="contrast-table"></div></div>
+        </div>
+      </section>
+      <section class="lab-section" id="simulator">
+        <h2>Sequential inventory simulator</h2>
+        <p>Replay the selected series using the registered inventory event order. The first seven days initialize the ledger. Cost and fill use the subsequent 35 days.</p>
+        <div class="lab-layout">
+          <div class="controls">
+            <label>Replay scenario<select id="replay-scenario"></select></label>
+            <label>Policy<select id="replay-policy"></select></label>
+            <label>Reference policy<select id="replay-reference"></select></label>
+            <small id="replay-setting"></small>
+          </div>
+          <div>
+            <div id="replay-chart"></div>
+            <div id="replay-summary"></div>
+            <details><summary>Daily ledger and terminal outstanding orders</summary><div id="ledger"></div><p id="pipeline"></p></details>
+          </div>
+        </div>
+      </section>
+      <section class="lab-section" id="scenarios">
+        <h2>Aggregate scenario analysis</h2>
+        <p>Protected evaluation across 13 operating scenarios and four boundary checks. All policies within a scenario share the same empirical sales paths.</p>
+        <div class="lab-layout">
+          <div class="controls">
+            <label>Aggregate scenario<select id="aggregate-scenario"></select></label>
+            <label>Comparison reference<select id="aggregate-reference"></select></label>
+            <label>Rank by<select id="aggregate-sort"><option value="cost">Lowest normalized cost</option><option value="fill">Highest simulated fill</option></select></label>
+          </div>
+          <div><p id="aggregate-note" role="status"></p><div id="aggregate-table"></div></div>
+        </div>
+        <details><summary>Lowest-cost policies across all 17 settings</summary><div id="all-scenarios"></div></details>
+      </section>
+      <section class="lab-section" id="metrics">
+        <h2>Benchmark &amp; technical results</h2>
+        <p id="benchmark-note"></p>
+        <div class="lab-layout">
+          <div class="controls"><label>Evaluation results<select id="metrics-set"></select></label><label>Official ranking metric<select id="official-sort"><option value="wape">WAPE</option><option value="mae">MAE</option><option value="mse">MSE</option></select></label></div>
+          <div id="metric-table"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><p>Historical extracts and precomputed forecasts · Live order and replay calculations</p><p><a href="../technical.html#attribution">Data attribution</a> · <a href="../assets/data/manifest.json">Evidence manifest</a></p></div></footer>
+</body>
+</html>

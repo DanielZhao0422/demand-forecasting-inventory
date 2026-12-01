@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A retail forecasting case study that tests how model accuracy, predictive uncertainty and replenishment costs interact.">
+  <title>Do Better Demand Forecasts Lead to Better Inventory Decisions?</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="module" src="assets/case.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="./" aria-current="page"><span class="mark" aria-hidden="true"></span>Demand Forecasting &amp; Inventory Optimization</a>
+    <nav aria-label="Main navigation">
+      <a href="#findings">Findings</a><a href="technical.html">Technical notes</a>
+      <a class="button" href="demo/">Open the demo</a>
+    </nav>
+  </div></header>
+  <main id="main">
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow">Demand Forecasting &amp; Inventory Decision Engine</p>
+        <h1>Do Better Demand Forecasts Lead to Better <em>Inventory Decisions?</em></h1>
+        <p class="intro">A retail planner needs to decide how much to order. This project tests what happens when stronger forecasts, uncertainty estimates, and the cost of running short inform that decision.</p>
+        <p class="subtitle">Stockout-Aware Machine Learning, Probabilistic Forecasting and Cost-Sensitive Replenishment</p>
+        <div class="actions"><a class="button" href="demo/">Try the ordering demo</a><a class="button secondary" href="#findings">Read the findings</a></div>
+      </div>
+      <figure class="hero-figure">
+        <p class="eyebrow">Forecast accuracy vs. order loss</p>
+        <h2>The same forecast improved one measure and worsened the other.</h2>
+        <div id="divergence" class="diverge"><p>Loading verified results…</p></div>
+        <figcaption id="hero-note">Stockout-aware LightGBM versus the conventional forecast on matched three-day sales totals. Ordering directly from the point estimate carried a 4:1 shortage-to-overage penalty. The same-case forecast comparison is exploratory.</figcaption>
+      </figure>
+    </div>
+    <div class="wrap metric-strip" id="highlights" aria-label="Selected verified results"></div>
+    <div class="wrap story">
+      <aside class="story-nav">
+        <p class="eyebrow">In this case study</p>
+        <nav aria-label="Case study sections">
+          <a href="#findings">Executive summary</a><a href="#data">Data &amp; modeling</a>
+          <a href="#historical">Historical results</a><a href="#benchmark">Official benchmark</a>
+          <a href="#orders">Ordering under uncertainty</a><a href="#replay">Sequential replay</a>
+          <a href="#conclusions">Conclusions</a><a href="#limits">Limitations</a>
+        </nav>
+      </aside>
+      <article>
+        <p id="data-error" class="error" hidden role="alert"></p>
+        <section class="chapter" id="findings">
+          <p class="eyebrow">Executive summary</p>
+          <h2>From recorded sales to order quantities</h2>
+          <p class="lede">An extra unit ties up inventory. A missing unit can mean an unfilled sale. The project connects historical analytics to forecasting, then tests both forecast quality and the decisions those forecasts produce.</p>
+          <div class="grid-two">
+            <div class="box"><h3>Forecast across stores and products</h3><p>Global ridge and LightGBM learned across thousands of series. Matched experiments isolated the predictive contribution of historical stockout features within each model family.</p></div>
+            <div class="box tint"><h3>Order for the cost of a mistake</h3><p>Predictive quantiles support orders that reflect asymmetric penalties. A separate simulation follows each policy over time as orders arrive, stock carries forward and sales draw down inventory.</p></div>
+          </div>
+        </section>
+        <section class="chapter" id="data">
+          <p class="eyebrow">Data &amp; modeling</p>
+          <h2>One retail panel, two kinds of evaluation</h2>
+          <p>FreshRetailNet-LT v1.0 provides <strong>7,869,549 records</strong> across <strong>22,939 store–product series</strong> and 770 dates in the pinned training file. It contains normalized recorded sales and hourly stockout annotations. Each evaluation below uses its own eligible subset.</p>
+          <ol class="flow" aria-label="Data and evaluation pipeline, in order">
+            <li><b>Pinned source</b><span>FreshRetailNet-LT Parquet</span></li>
+            <li><b>Analytical panel</b><span>DuckDB SQL and calendar-aware Parquet</span></li>
+            <li><b>As-of features</b><span>Lags, rolling statistics, calendar and stockout indicators</span></li>
+            <li><b>Forecasts &amp; calibration</b><span>Ridge, LightGBM, residuals and direct quantiles</span></li>
+            <li><b>Protected evaluation</b><span>Sealed forecasts, separate scoring and inventory replay</span></li>
+            <li><b>Public evidence</b><span>Aggregates and five small illustrative series</span></li>
+          </ol>
+          <p>Calendar joins keep absent dates distinct from recorded zero sales. Forecast origins control which observations and matured labels are available. The development search used chronological folds to choose settings. Those settings were fixed before the protected comparisons.</p>
+          <details><summary>Model families, features and forecast horizons</summary>
+            <p>Conventional references include trailing means and seasonal rules, alongside simple exponential smoothing (SES). Global ridge uses fit-only scaling and missingness indicators. LightGBM handles missing values natively. Both global families use lagged sales, rolling summaries, historical context and calendar signals. Stockout-aware variants add flag and unflagged-exposure features.</p>
+            <p>Daily predictions cover offsets 1–7. Separate models predict cumulative totals over 1, 2, 3, 4, 5 and 7 days. The public explorer keeps daily points and cumulative distributions separate.</p>
+          </details>
+          <p><a href="technical.html#pipeline">Follow the technical pipeline</a></p>
+        </section>
+        <section class="chapter" id="historical">
+          <p class="eyebrow">Protected history · June 2–July 13, 2025</p>
+          <h2>The global models forecast better</h2>
+          <p id="history-summary"></p>
+          <div id="history-table"></div>
+          <details><summary>Daily forecast error by horizon and stockout ablations</summary>
+            <p>Six Monday origins issue a seven-day point forecast. Each daily offset has its own common observed support.</p>
+            <div id="horizon-table"></div><p id="ablation"></p>
+          </details>
+        </section>
+        <section class="chapter" id="benchmark">
+          <p class="eyebrow">Official forecasting benchmark · July 14–20, 2025</p>
+          <h2>A separate, locally reproduced benchmark</h2>
+          <p id="official-summary"></p>
+          <div id="official-table"></div>
+          <details><summary>How the official measures are calculated</summary>
+            <p>WAPE sums absolute errors and divides by total recorded sales. Signed WPE uses forecast minus observed sales in the numerator, so a negative WPE indicates net underforecasting. MAE averages absolute error and MSE averages squared error. All six models share the organizer’s eligibility mask.</p>
+          </details>
+        </section>
+        <section class="chapter" id="orders">
+          <p class="eyebrow">Probabilistic forecasting &amp; isolated decisions</p>
+          <h2>The order depends on what it costs to be wrong</h2>
+          <p>In the isolated newsvendor experiment, an order quantity <var>q</var> is immediately available against sales proxy <var>d</var>. An excess unit incurs penalty <var>c<sub>o</sub></var> and a short unit incurs <var>c<sub>u</sub></var>.</p>
+          <div class="formula" aria-label="Cost equals overage penalty times positive excess plus shortage penalty times positive shortfall">C(q,d) = c<sub>o</sub> max(q−d, 0) + c<sub>u</sub> max(d−q, 0)</div>
+          <p>With a single period, continuous order quantities, linear penalties and a specified predictive distribution, the order that minimizes expected loss is a quantile at <var>τ = c<sub>u</sub> / (c<sub>u</sub> + c<sub>o</sub>)</var>. At 4:1, that is the 80th percentile. A point estimate on its own does not express that preference.</p>
+          <div class="grid-two">
+            <div class="box"><h3>Same buffer, different forecast</h3><p id="buffer-summary"></p></div>
+            <div class="box tint"><h3>Forecast and calibration change together</h3><p id="group-summary"></p></div>
+          </div>
+          <details><summary>How predictive uncertainty was estimated and checked</summary>
+            <p>Pooled residuals use an empirical distribution of earlier forecast errors. Group-conditioned residual adjustment uses origin-known history to distinguish series. Direct LightGBM quantile regression estimates cumulative quantiles using pinball loss, which weights overprediction and underprediction according to the quantile level.</p>
+            <p>The evaluation checks pinball loss and how often realized totals fall inside the interval, alongside interval width. Predicted quantile values are rearranged in ascending order and clipped at zero under the frozen rule. The two tails of the 80% interval use the 10th and 90th percentiles. With discrete outcomes, ties can account for part of measured coverage.</p>
+            <div id="probability-table"></div>
+          </details>
+          <p><a href="demo/#optimizer">Change the penalty and calculate an order</a></p>
+        </section>
+        <section class="chapter" id="replay">
+          <p class="eyebrow">Sequential replenishment</p>
+          <h2>Higher simulated fill, uncertain cost direction</h2>
+          <p>In the replay, receive due orders, compute inventory position from available stock and outstanding orders, review and order when scheduled, then fulfill against the fixed sales path. The primary scenario uses one-day lead and review, with a 4:1 shortage-to-holding penalty. Each policy starts from the same stock assumption.</p>
+          <div id="sequential-table"></div>
+          <p id="sequential-note" class="callout"></p>
+          <p>The cheapest policy varied across the 13 operating scenarios. Four boundary checks varied initial stock, incoming supply, the final ordering days and terminal holding cost.</p>
+          <p><a href="demo/#scenarios">Compare the scenarios and boundary checks</a></p>
+        </section>
+        <section class="chapter" id="conclusions">
+          <p class="eyebrow">Research conclusions</p>
+          <h2>Forecast and inventory metrics answer different questions</h2>
+          <div class="grid-two">
+            <div class="box"><h3>RQ1 · Can ML forecast better?</h3><p>Supportive. Both global families improved pooled historical and official-week WAPE on the evaluated populations.</p></div>
+            <div class="box"><h3>RQ2 · Do stockout features help?</h3><p>Supportive in aggregate. The matched feature gains were smaller than the gains versus conventional, and effects varied across historical stockout strata.</p></div>
+            <div class="box"><h3>RQ3 · Does better forecasting improve orders?</h3><p>Mixed. The same-case diagnostic and the prespecified common-buffer result show how lower forecast error can coexist with higher decision loss.</p></div>
+            <div class="box"><h3>RQ4 · Does uncertainty improve decisions?</h3><p>Supportive for some comparisons. Residual and direct quantile methods changed costs and fill differently as the policy, penalty and delivery setting changed.</p></div>
+          </div>
+        </section>
+        <section class="chapter" id="limits">
+          <p class="eyebrow">Limitations &amp; reproducibility</p>
+          <h2>What the evidence measures</h2>
+          <p>Outcomes are recorded normalized sales, which may be censored by stockouts. Latent demand was unobserved. Costs, stock and fulfillment here are simulated quantities. The scenarios omit perishability, capacity, substitution and backorders.</p>
+          <p>Paired 95% intervals resample stores while holding dates fixed. The historical inventory experiments and official forecasting benchmark use different evaluation populations. Forecast and scoring processes were isolated at the application level. Official forecasts used operational history available through July 13.</p>
+          <div class="actions"><a class="button" href="demo/">Explore the results</a><a class="button secondary" href="technical.html#reproduce">Reproduce the presentation</a></div>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner">
+    <p>Independent portfolio research · Normalized sales and simulated inventory</p>
+    <p><a href="technical.html#attribution">Data attribution</a> · <a href="assets/data/manifest.json">Evidence manifest</a></p>
+  </div></footer>
+</body>
+</html>
