@@ -30,7 +30,7 @@ A **separate official forecasting evaluation**, July 14–20, 2025, scored all s
 - The isolated newsvendor chooses an order target using the quantile implied by shortfall and overage penalties. Sequential simulation tracks receipts, inventory position, orders, fulfillment, closing stock and pending orders.
 - The static demo uses precomputed daily and cumulative forecasts and live JavaScript order and ledger calculations. It includes scenario rankings and benchmark diagnostics.
 
-Python 3.13, DuckDB, PyArrow/Parquet, NumPy, LightGBM, Matplotlib, pytest and Ruff. The frontend uses HTML, CSS and browser JavaScript.
+Python 3.13, DuckDB, PyArrow/Parquet, NumPy, LightGBM, pytest and Ruff. The frontend uses HTML, CSS and browser JavaScript.
 
 ## Preview locally
 
@@ -46,29 +46,12 @@ Open [the case study](http://127.0.0.1:8000/) and [the interactive demo](http://
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev,freshretail,ml,benchmark,plots]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,freshretail,ml]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check src tests scripts
 ```
 
-Those commands verify the Python implementation and its fixtures. With the verified local research outputs available:
-
-```powershell
-.\.venv\Scripts\python.exe -m demand_inventory.phase5 validate --source
-.\.venv\Scripts\python.exe -m demand_inventory.phase5 verify-run final-v1 --protected
-.\.venv\Scripts\python.exe -m demand_inventory.phase5c.official --validate
-.\.venv\Scripts\python.exe scripts/export_phase6.py --fixtures outputs/phase6/browser-parity.json
-node --test tests/phase6_decision.test.mjs
-```
-
-Browser QA uses the preview server and an installed Chrome or Edge browser. Install the optional verifier only if you want to run these checks.
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install playwright==1.65.2
-.\.venv\Scripts\python.exe tests/phase6_browser.py
-```
-
-Full research reproduction needs the pinned inputs and the applicable staged evaluation controls. [Reproducibility guide](docs/reproduce.md) · [Public export manifest](docs/assets/data/manifest.json)
+The public example data also supports independent order and ledger checks. [Python and browser verification, research prerequisites and export instructions](docs/reproduce.md)
 
 ## Repository guide
 
@@ -76,9 +59,11 @@ Full research reproduction needs the pinned inputs and the applicable staged eva
 | --- | --- |
 | [src/demand_inventory](src/demand_inventory/) | Data checks and processing, forecasts, calibration, inventory ledger and evaluation |
 | [tests](tests/) | Research regression, browser and decision parity tests |
-| [scripts/export_phase6.py](scripts/export_phase6.py) | Hash-verified export of the public evidence and replay examples |
-| [docs](docs/) | Static presentation source, technical contracts and evaluation protocol |
-| [Results](docs/research_results.md) | Public findings, matched populations and source evidence |
+| [scripts/export_lab_data.py](scripts/export_lab_data.py) | Hash-verified export of the public evidence and replay examples |
+| [Data contract](docs/data_contract.md) | Source fields, analytical grain and snapshot validation |
+| [Methods](docs/methodology.md) | Forecast design, calibration, inventory simulation and benchmark scoring |
+| [Results](docs/research_results.md) | Matched populations, comparisons and evidence |
+| [Reproduction](docs/reproduce.md) | Test commands, archived-run prerequisites and public export |
 
 ## Data, attribution and limitations
 

@@ -10,7 +10,7 @@ from time import perf_counter
 import duckdb
 import pyarrow.parquet as pq
 
-from demand_inventory.vn2_inspection import sha256
+from demand_inventory.checksums import sha256
 
 CUTOFF = "2025-03-30"
 OFFICIAL_START = "2025-07-14"

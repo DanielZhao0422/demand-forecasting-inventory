@@ -6,9 +6,9 @@ from pathlib import Path
 
 import duckdb
 
+from demand_inventory.checksums import sha256
 from demand_inventory.freshretail_analytics import OUTPUT, TRANSFORM_VERSION
 from demand_inventory.freshretail_inspection import COVARIATES, CUTOFF, KEYS, verify_file
-from demand_inventory.vn2_inspection import sha256
 
 SNAPSHOT = OUTPUT / f"v{TRANSFORM_VERSION}-through-{CUTOFF}"
 

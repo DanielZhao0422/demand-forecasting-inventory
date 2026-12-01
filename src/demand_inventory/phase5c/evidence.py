@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from demand_inventory.freshretail_phase3_data import digest
-from demand_inventory.phase5 import load_freeze, prediction_paths
+from demand_inventory.phase5 import prediction_paths
 from demand_inventory.phase5_access import (
     DAY,
     AccessLog,
@@ -115,7 +115,7 @@ def verified_official():
 
 
 def run(destination):
-    key, config = load_freeze()
+    _, key, config, _ = amendment()
     result_path = ORIGINAL / "results.json"
     checksum = digest(result_path)
     if checksum != read_json(HISTORICAL_PROOF)["results_sha256"]:

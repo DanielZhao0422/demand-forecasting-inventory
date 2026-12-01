@@ -239,11 +239,28 @@ def order_fixtures(example, results, buffers):
     return cases
 
 
+def write_fixtures(path, example, results, buffers):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(path, {"replay": replay_fixtures(example, results),
+                 "order": order_fixtures(example, results, buffers)})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("docs/assets/data"))
     parser.add_argument("--fixtures", type=Path)
+    parser.add_argument("--public-fixtures", type=Path,
+                        help="generate Python parity fixtures using only the bundled public data")
     args = parser.parse_args()
+    if args.public_fixtures:
+        public = Path("docs/assets/data")
+        data = read_json(public / "results.json")
+        examples_data = read_json(public / "examples.json")
+        sample = examples_data["series"][0]
+        sample["cumulative"] = {day: {int(h): cell for h, cell in windows.items()}
+                                for day, windows in sample["cumulative"].items()}
+        write_fixtures(args.public_fixtures, sample, data, examples_data["buffers"])
+        return
     checked = read_json(CHECKED)
     sources = {}
 
@@ -279,7 +296,7 @@ def main():
         "credit": "Dingdong-Inc (2026), FreshRetailNet-LT v1.0",
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "configurations": [data["configuration"], official["configuration"]],
-        "transform": "python scripts/export_phase6.py",
+        "transform": "python scripts/export_lab_data.py",
         "definitions": {
             "results.json": "Original aggregate metrics, contrast IDs and fixed-date paired intervals.",
             "examples.json": "Five anonymized historical pairs, 28 prior dates, 42 replay dates, "
@@ -292,9 +309,7 @@ def main():
                     for path in (args.output / "results.json", args.output / "examples.json")},
     })
     if args.fixtures:
-        args.fixtures.parent.mkdir(parents=True, exist_ok=True)
-        write(args.fixtures, {"replay": replay_fixtures(series[0], data),
-                              "order": order_fixtures(series[0], data, buffers)})
+        write_fixtures(args.fixtures, series[0], data, buffers)
 
 
 if __name__ == "__main__":

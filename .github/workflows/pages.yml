@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify and stage the public presentation
-        run: python3 scripts/phase7_release.py --pages _site
+        run: python3 scripts/build_site.py _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

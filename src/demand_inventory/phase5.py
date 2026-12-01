@@ -1,4 +1,4 @@
-"""Stage model fitting, historical issuance and scoring under an executable freeze."""
+"""Run date-gated forecasting and verify historical evaluation artifacts."""
 
 import argparse
 import json
@@ -8,9 +8,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from demand_inventory.final_protocol import OFFICIAL_START
 from demand_inventory.freshretail_inspection import MANIFEST, verify_file
-from demand_inventory.freshretail_phase3 import versions
 from demand_inventory.freshretail_phase3_data import digest
 from demand_inventory.freshretail_reconciliation import SNAPSHOT, mount_snapshot
 from demand_inventory.phase5_access import (
@@ -19,15 +17,12 @@ from demand_inventory.phase5_access import (
     AccessLog,
     Broker,
     Schedule,
-    authorize,
     connection,
     read_json,
     write_json,
 )
-from demand_inventory.phase5_official import issue_official, release_roster, score_official
+from demand_inventory.phase5_official import issue_official
 from demand_inventory.phase5_scoring import (
-    BOOTSTRAP,
-    SENSITIVITIES,
     calibrate,
     contrasts,
     historical_score,
@@ -35,9 +30,8 @@ from demand_inventory.phase5_scoring import (
     verify_predictions,
 )
 from demand_inventory.phase5_worker import build_bank, issue, verify_calibration
+from demand_inventory.research_archive import run_frozen
 
-FREEZE = Path("docs/phase5_executable_manifest.json")
-LOCK = Path("docs/phase5_executable_lock.sha256")
 PROPOSAL = Path("docs/phase5_evaluation_config.json")
 PREDICTIVE = Path("docs/phase3_predictive_config.json")
 DEVELOPMENT = Path("docs/phase4_development_config.json")
@@ -46,56 +40,21 @@ ASSETS = Path("docs/phase5_source_manifest.json")
 DEVELOPMENT_SHIFT = date(2025, 1, 20) - date(2025, 6, 2)
 
 
-def environment():
-    import pyarrow
-
-    return versions() | {"pyarrow": pyarrow.__version__}
-
-
-def freeze_definition():
-    files = sorted(Path("src/demand_inventory").glob("*.py")) + [
-        Path("pyproject.toml"), PROPOSAL, PREDICTIVE, DEVELOPMENT, REGISTRY, ASSETS, MANIFEST,
-        Path("docs/final_evaluation_protocol.md"), Path("docs/phase5_evaluation_lock.sha256"),
-        Path("scripts/freeze_phase5_execution.py"),
-    ]
-    return {
-        "version": "phase5-executable-v1", "files": {p.as_posix(): digest(p) for p in files},
-        "source_sha256": read_json(MANIFEST)["sha256"],
-        "feature_registry": read_json(PROPOSAL)["feature_registry"],
-        "proposal_sha256": digest(PROPOSAL),
-        "dependency_versions": environment(),
-        "segments": read_json(DEVELOPMENT)["diagnostic_segments"],
-        "segment_assignment": "left-inclusive cutoffs; scores stratified using only issuance fields",
-        "bootstrap": BOOTSTRAP, "boundary_sensitivities": list(SENSITIVITIES),
-        "structural_counts": {"prior_pairs": 9875, "complete_paths": 8681,
-                              "three_day_primary_cases": 121534, "scored_series_days": 303835},
-        "metrics": {"wape": "sum abs(p-y) / sum y", "wpe": "sum(p-y) / sum y",
-                    "mae": "mean abs(p-y)", "mse": "mean squared error",
-                    "series_equal": "equal weight across series after taking within-series means",
-                    "mase7": "normalize by fit-history mean absolute exact lag-seven difference",
-                    "pinball": "mean over cases and five equally weighted levels",
-                    "isolated": "mean over matched complete ordered protection windows",
-                    "sequential": "sum scored holding plus shortage divided by matched scored days",
-                    "undefined": "zero pooled volume or nonpositive MASE scale; report null",
-                    "relative": "candidate/reference - 1 when reference > 1e-12",
-                    "missing": "fail on missing predictions; incomplete realized labels are absent"},
-        "future_artifacts": {"bank": "released mature labels, immutable manifests and native models",
-                             "calibration": "earlier-bank OOF issuance and verified closed-window labels",
-                             "prediction": "one receipt per origin, expected key population and bank",
-                             "scoring": "prediction receipt chain, separate labels and trajectory hash",
-                             "official": "named local assets, receipts and controlled scorer parity"},
-    }
-
-
 def load_freeze():
-    key = digest(FREEZE)
-    if key != LOCK.read_text(encoding="ascii").split()[0] or read_json(FREEZE) != freeze_definition():
-        raise ValueError("Executable freeze integrity failure")
+    """Validate the retained configuration. Protected runs use their original executable."""
+    key = digest(PROPOSAL)
+    if key != Path("docs/phase5_evaluation_lock.sha256").read_text(encoding="ascii").split()[0]:
+        raise ValueError("Frozen evaluation configuration digest mismatch")
     config = read_json(PROPOSAL)
-    if digest(PROPOSAL) != Path("docs/phase5_evaluation_lock.sha256").read_text(encoding="ascii").split()[0]:
-        raise ValueError("Original proposal integrity failure")
+    for field, path in (
+        ("phase3_configuration_sha256", PREDICTIVE),
+        ("phase4_configuration_sha256", DEVELOPMENT),
+        ("source_manifest_sha256", MANIFEST),
+    ):
+        if config[field] != digest(path):
+            raise ValueError(f"Evaluation configuration dependency differs: {path}")
     if read_json(REGISTRY) != contrasts(config):
-        raise ValueError("Contrast registry differs from frozen implementation")
+        raise ValueError("Contrast registry differs from the evaluation configuration")
     return key, config
 
 
@@ -284,7 +243,7 @@ def score_historical(broker, key, config, schedule, root):
                                      schedule.start, banks["earlier"])
     summary = historical_score(
         labels, paths, result, key, config, schedule, root / "final", calibration, chain,
-        read_json(REGISTRY), read_json(FREEZE)["segments"], protected=broker.protected,
+        read_json(REGISTRY), read_json(DEVELOPMENT)["diagnostic_segments"], protected=broker.protected,
     )
     broker.log.append(stage="scorer", purpose="historical forecasts and decision scoring",
                       asset="scoring-labels", asset_sha256=digest(labels), origin=None,
@@ -318,72 +277,28 @@ def development_database(db, schedule, source):
     db.execute("CREATE OR REPLACE TEMP VIEW daily AS SELECT * FROM dry_daily")
 
 
-def official_stage(args, broker, root, key):
-    data = read_json(ASSETS)["official"]
-    if args.stage == "official-roster":
-        return digest(release_roster(broker, root, data, key, args.approval))
-    banks = verify_banks(root, key)
-    official_permission = "official-forecast" if args.stage == "official-forecast" else "official-score-labels"
-    with broker.access("official-history", broker.schedule.end, broker.schedule.end):
-        authorize(args.approval, key, official_permission, root.name, data["target"]["sha256"])
-        if not (root / "official-roster" / "receipt.json").is_file():
-            raise ValueError("Missing official roster receipt")
-        if args.stage == "official-score" and not (root / "official-issued" / "receipt.json").is_file():
-            raise ValueError("Missing official prediction receipt")
-    broker.mount_protected("official-history", broker.schedule.end)
-    if args.stage == "official-score":
-        return score_official(broker, root, read_json(PROPOSAL), data, key, args.approval, banks["final"])
-    history = broker.history(OFFICIAL_START, root / "official-history")
-    request = root / "official-worker.json"
-    write_json(request, {
-        "batch": "official", "config": key, "mode": "protected",
-        "bank": str((root / "final").resolve()), "output": str((root / "official-issued").resolve()),
-        "history": str(history.resolve()),
-        "roster": str((root / "official-roster" / "receipt.json").resolve()),
-    })
-    subprocess.run([sys.executable, "-m", "demand_inventory.phase5", "_worker", str(request)], check=True)
-    return digest(root / "official-issued" / "receipt.json")
-
-
 def run(args):
+    if args.stage != "dry-run":
+        command = [args.stage, args.execution]
+        for option in ("approval", "history_approval"):
+            supplied = getattr(args, option)
+            if supplied is not None:
+                command.extend(("--" + option.replace("_", "-"), str(supplied.resolve())))
+        print(run_frozen("demand_inventory.phase5", *command))
+        return
     key, config = load_freeze()
     source = read_json(MANIFEST)
-    mode = "development" if args.stage == "dry-run" else "protected"
-    protected = mode == "protected"
-    schedule = Schedule.from_config(config, timedelta() if protected else DEVELOPMENT_SHIFT)
+    schedule = Schedule.from_config(config, DEVELOPMENT_SHIFT)
     if not args.execution or not args.execution.replace("-", "").isalnum():
         raise ValueError("Execution identifier must be alphanumeric with optional hyphens")
-    root = ROOT / mode / args.execution
-    root.mkdir(parents=True, exist_ok=protected)
+    root = ROOT / "development" / args.execution
+    root.mkdir(parents=True)
     with connection() as db:
-        approval = args.history_approval if args.stage in ("official-forecast", "official-score") else args.approval
-        broker = Broker(db, root, key, schedule, source, protected=protected, approval=approval)
-        if not protected:
-            development_database(db, schedule, source)
-            prepare(broker, key, config, schedule, root, mode)
-            historical_forecast(broker, key, config, schedule, root, mode)
-            print(score_historical(broker, key, config, schedule, root))
-        elif args.stage == "prepare-banks":
-            with broker.access("prepare-banks", schedule.first_train, schedule.start - DAY):
-                for stage in ("fit", "history", "calibration", "smoke-check"):
-                    authorize(args.approval, key, stage, root.name, source["sha256"])
-            broker.mount_protected(args.stage, schedule.start - DAY)
-            print(prepare(broker, key, config, schedule, root, mode))
-        elif args.stage == "forecast":
-            with broker.access("forecast", schedule.start, schedule.end - DAY):
-                authorize(args.approval, key, "history", root.name, source["sha256"])
-                verify_banks(root, key)
-            broker.mount_protected(args.stage, schedule.end - DAY)
-            print(historical_forecast(broker, key, config, schedule, root, mode))
-        elif args.stage == "historical-score":
-            with broker.access("historical-score", schedule.start, schedule.end):
-                authorize(args.approval, key, "score-labels", root.name, source["sha256"])
-                _, paths, verify = scoring_inputs(root, key, config, schedule)
-                verify(paths, schedule.dates())
-            broker.mount_protected(args.stage, schedule.end)
-            print(score_historical(broker, key, config, schedule, root))
-        else:
-            print(official_stage(args, broker, root, key))
+        broker = Broker(db, root, key, schedule, source, protected=False, approval=None)
+        development_database(db, schedule, source)
+        prepare(broker, key, config, schedule, root, "development")
+        historical_forecast(broker, key, config, schedule, root, "development")
+        print(score_historical(broker, key, config, schedule, root))
 
 
 def main():
@@ -410,22 +325,27 @@ def main():
             verify_file(Path(info["file"]), info)
         print(load_freeze()[0])
     elif args.stage == "verify-run":
-        print(verify_run(args.execution, args.protected, args.against))
+        if args.protected:
+            command = ["verify-run", args.execution, "--protected"]
+            if args.against:
+                command.extend(("--against", args.against))
+            print(run_frozen("demand_inventory.phase5", *command))
+        else:
+            print(verify_run(args.execution, against=args.against))
     elif args.stage == "_worker":
         worker(args.request)
     else:
         run(args)
 
 
-def verify_run(execution, protected=False, against=None):
+def verify_run(execution, against=None):
     key, config = load_freeze()
-    mode = "protected" if protected else "development"
-    schedule = Schedule.from_config(config, timedelta() if protected else DEVELOPMENT_SHIFT)
+    schedule = Schedule.from_config(config, DEVELOPMENT_SHIFT)
 
     def result(name):
         if not name or not name.replace("-", "").isalnum():
             raise ValueError("Invalid execution identifier")
-        root = ROOT / mode / name
+        root = ROOT / "development" / name
         banks, receipts, verify = scoring_inputs(root, key, config, schedule)
         chain = verify(receipts, schedule.dates())
         audit = AccessLog(root / "access.jsonl", root.name, key).events()

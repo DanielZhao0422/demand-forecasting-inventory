@@ -16,4 +16,4 @@ The official stage reproduced the organizer's key, outcome, prior-sales and stoc
 
 The historical paired store bootstrap preserves fixed dates. Costs and quantities use the normalized simulation scale. Observed sales can be censored by stockouts. The primary sequential cost interval includes both decreases and increases.
 
-[Evaluation protocol](final_evaluation_protocol.md) · [Reproduction](reproduce.md) · [Attribution](../NOTICE.md)
+[Evaluation protocol](methodology.md) · [Reproduction](reproduce.md) · [Attribution](../NOTICE.md)

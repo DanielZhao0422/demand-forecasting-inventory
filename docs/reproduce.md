@@ -1,30 +1,60 @@
-# Reproduce and verify
+# Reproduction and verification
 
-## Preview the public presentation
+## Preview and test the public project
 
-From the repository root, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs`. Visit [the case study](http://127.0.0.1:8000/) or [the lab](http://127.0.0.1:8000/demo/). The public aggregates and five examples are bundled. The browser does not need the original training file, official targets, receipts or model banks.
+From the repository root, serve the bundled HTML and public data:
 
-The Pages job packages an allowlist with `python scripts/phase7_release.py --pages _site`. It checks the JSON byte counts and digests before copying the public HTML, browser code, styles, mark and data. The [public export manifest](assets/data/manifest.json) records source provenance and analysis definitions.
+```powershell
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
 
-## Verify the research software
+Open [the case study](http://127.0.0.1:8000/) or [the lab](http://127.0.0.1:8000/demo/). The lab runs on precomputed forecasts and browser-side inventory calculations.
+
+Install Python 3.13 and the pinned project dependencies. Node.js is needed for the presentation parity suite.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev,freshretail,ml,benchmark,plots]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,freshretail,ml]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check src tests scripts
 .\.venv\Scripts\python.exe -m compileall -q src tests scripts
 .\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m demand_inventory.phase5 validate
+.\.venv\Scripts\python.exe scripts/export_lab_data.py --public-fixtures outputs/verification/browser-parity.json
+node --test tests/presentation.test.mjs
 ```
 
-Browser smoke verification requires Playwright 1.65.2, Chrome or Edge and the local preview. Run `python tests/phase6_browser.py` after the optional Playwright install. Node's presentation parity suite requires the local Python-generated fixture at `outputs/phase6/browser-parity.json`.
+The Python fixture generator independently recomputes 198 isolated orders and 34 sequential replays from the bundled data. With the preview server running, the optional browser tests use Playwright and installed Chrome or Edge:
 
-## Reproduce the protected research and export
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright==1.65.2
+.\.venv\Scripts\python.exe tests/browser_smoke.py
+```
 
-Independently obtain the exact pinned inputs via the [historical source manifest](source_manifest.json) and [official asset inventory](phase5_source_manifest.json). Preserve those bytes under their local paths and run `python -m demand_inventory.phase5 validate --source`. See the [frozen protocol](final_evaluation_protocol.md), `python -m demand_inventory.phase5 --help` and the [official correction manifest](phase5c_official_keys_manifest.json).
+Build the exact Pages artifact into a fresh directory with `python scripts/build_site.py outputs/site-preview`. The build verifies both data digests and packages only the declared public files.
 
-The original run's verification requires its local forecast, calibration, decision and audit artifacts. Confirm them with `python -m demand_inventory.phase5 verify-run final-v1 --protected`. The official correction verifier also needs the pinned target and organizer reference assets and the original sealed forecast. The export script additionally consumes the completed historical and official results, local verification receipts, final evidence registry and the prior-artifact digest snapshot. These local research records are private prerequisites for byte-level reproduction of the original run.
+## Reproduce the analytical inputs
 
-Some preserved methodology documents refer to earlier local handoffs and audit notes. Public summaries and reproduction entry points are available in [final research results](research_results.md) and this guide.
+Obtain the pinned historical file using the [dataset manifest](source_manifest.json) and store it at its declared ignored path. Verify the source and generate the March 30, 2025 development-only analytical snapshot:
 
-With those inputs available, use `python scripts/export_phase6.py --output outputs/phase6/reproduced --fixtures outputs/phase6/browser-parity.json` and `node --test tests/phase6_decision.test.mjs`. The export checks source digests and writes separate presentation outputs.
+```powershell
+.\.venv\Scripts\python.exe -m demand_inventory.phase5 validate --source
+.\.venv\Scripts\python.exe -m demand_inventory.freshretail_analytics --cutoff 2025-03-30
+.\.venv\Scripts\python.exe -m demand_inventory.freshretail_phase2 reconcile
+```
+
+An existing verified snapshot can be reused. For a dry run, choose a fresh identifier with `python -m demand_inventory.phase5 dry-run <run-id>`. The [data contract](data_contract.md) and [methodology](methodology.md) describe the processing, forecast, calibration and inventory settings. The evaluation configuration digests and contrast registry are unchanged.
+
+## Verify the published protected research
+
+Protected-run commands execute against the original, byte-for-byte frozen checkout. A maintained research installation stores the checkout separately from the public working tree with the original relative `data/`, `outputs/` and `models/` layout. Set `DEMAND_INVENTORY_FROZEN` to the original checkout directory if it is not in the standard sibling custody location. The original executable checks the historical freeze and receipt chain. The present public configuration validation checks the unchanged evaluation specification and registered contrasts.
+
+```powershell
+.\.venv\Scripts\python.exe -m demand_inventory.phase5 verify-run final-v1 --protected
+.\.venv\Scripts\python.exe -m demand_inventory.phase5c.official --validate
+.\.venv\Scripts\python.exe scripts/export_lab_data.py --output outputs/reproduced
+```
+
+The full historical verification requires local bank, forecast, decision, label and log receipts. The official check also uses the official assets and sealed predictions. The export requires both score artifacts, verified label and issue bundles, the final evidence registry and calibration state. These are independent prerequisites for exact reconstruction. The website, its verification and [published aggregate evidence](research_results.md) work from the public checkout.
+
+The original executable configuration is identified by SHA-256 `8f639d3b5023eb98b358a6381839b8b359c460b2a25598fb6284a5f571e3bfde`. The original official correction is `9c3e5bef7a9a44df918b4cfa14417e187a3da4392d0bcd2c1289722ffe2ee3ca`. The immutable files can be recovered at the [original release commit](https://github.com/DanielZhao0422/demand-forecasting-inventory/tree/2f8bfdde27a3321adb7110ebd906cbfa27b6a3fc). The historical result and official score digests are also recorded in the [public export manifest](assets/data/manifest.json). Independently acquire benchmark assets via the [pinned official inventory](phase5_source_manifest.json).

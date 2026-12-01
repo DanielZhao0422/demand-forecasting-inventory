@@ -10,6 +10,7 @@ from demand_inventory.forecast_metrics import matched
 from demand_inventory.freshretail_phase3_data import digest
 from demand_inventory.freshretail_phase4_data import ROOT, verify_files
 from demand_inventory.inventory import SCENARIOS
+from demand_inventory.research_archive import frozen_checkout
 
 FINAL = Path("docs/phase5_evaluation_config.json")
 FINAL_RECEIPT = Path("docs/phase5_evaluation_lock.sha256")
@@ -90,7 +91,7 @@ def validate_final(config: dict, config_id: str, *, path: Path = FINAL,
         ("phase4_forecast_manifest_sha256", ROOT / "forecasts/manifest.json"),
         ("phase3_configuration_sha256", Path("docs/phase3_predictive_config.json")),
         ("source_manifest_sha256", Path("docs/source_manifest.json")),
-        ("protocol_document_sha256", Path("docs/final_evaluation_protocol.md")),
+        ("protocol_document_sha256", frozen_checkout() / "docs/final_evaluation_protocol.md"),
     ):
         if final[name] != digest(artifact):
             raise ValueError(f"Frozen proposal dependency mismatch: {name}")

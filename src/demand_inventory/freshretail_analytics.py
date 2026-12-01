@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 import duckdb
 import pyarrow
 
+from demand_inventory.checksums import sha256
 from demand_inventory.freshretail_inspection import (
     COVARIATES,
     CUTOFF,
@@ -17,7 +18,6 @@ from demand_inventory.freshretail_inspection import (
     MANIFEST,
     verify_file,
 )
-from demand_inventory.vn2_inspection import sha256
 
 FIRST_DAY = date(2023, 6, 5)
 LAST_DEVELOPMENT_DAY = date.fromisoformat(CUTOFF)

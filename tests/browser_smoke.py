@@ -105,7 +105,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="http://127.0.0.1:8000/")
     parser.add_argument("--channel", default="chrome")
-    parser.add_argument("--screenshots", type=Path, default=Path("outputs/phase6/screenshots"))
+    parser.add_argument("--screenshots", type=Path, default=Path("outputs/verification/screenshots"))
     args = parser.parse_args()
     args.screenshots.mkdir(parents=True, exist_ok=True)
     base = args.base.rstrip("/") + "/"

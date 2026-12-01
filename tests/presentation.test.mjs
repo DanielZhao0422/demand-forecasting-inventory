@@ -9,7 +9,7 @@ const folder = 'docs/assets/data/';
 const data = read(folder + 'results.json');
 const manifest = read(folder + 'manifest.json');
 const samples = read(folder + 'examples.json');
-const python = read('outputs/phase6/browser-parity.json');
+const python = read('outputs/verification/browser-parity.json');
 const close = (a, b) => assert.ok(Math.abs(a - b) <= 1e-10, a + ' differs from ' + b);
 
 test('frozen aggregate and export integrity', () => {

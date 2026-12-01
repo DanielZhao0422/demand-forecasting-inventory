@@ -11,8 +11,6 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest==8.4.2", "ruff==0.17.6"]
-benchmark = ["numpy==2.3.3", "pandas==2.3.3"]
-plots = ["matplotlib==3.11.2"]
 freshretail = ["duckdb==1.5.4", "pyarrow==24.0.0", "numpy==2.3.3"]
 ml = ["lightgbm==4.6.0", "scipy==1.16.3"]
 
