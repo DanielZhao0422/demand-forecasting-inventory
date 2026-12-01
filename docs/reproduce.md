@@ -25,4 +25,6 @@ Independently obtain the exact pinned inputs via the [historical source manifest
 
 The original run's verification requires its local forecast, calibration, decision and audit artifacts. Confirm them with `python -m demand_inventory.phase5 verify-run final-v1 --protected`. The official correction verifier also needs the pinned target and organizer reference assets and the original sealed forecast. The export script additionally consumes the completed historical and official results, local verification receipts, final evidence registry and the prior-artifact digest snapshot. These local research records are private prerequisites for byte-level reproduction of the original run.
 
+Some preserved methodology documents refer to earlier local handoffs and audit notes. Public summaries and reproduction entry points are available in [final research results](research_results.md) and this guide.
+
 With those inputs available, use `python scripts/export_phase6.py --output outputs/phase6/reproduced --fixtures outputs/phase6/browser-parity.json` and `node --test tests/phase6_decision.test.mjs`. The export checks source digests and writes separate presentation outputs.

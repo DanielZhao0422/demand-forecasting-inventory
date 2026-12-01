@@ -4,9 +4,7 @@
 
 This independent portfolio project turns recorded retail sales into point and probabilistic forecasts, then evaluates what those predictions would do to isolated orders and a sequential inventory ledger. The central finding is that a lower forecast error can accompany worse orders when the cost of shortage is asymmetric.
 
-[Case study source](docs/index.html) · [Interactive application source](docs/demo/index.html) · [Local preview](#preview-locally) · [Technical reviewer guide](docs/reproduce.md)
-
-GitHub Pages publication is pending. The links above point to repository files that render through the local preview.
+[Live case study](https://danielzhao0422.github.io/demand-forecasting-inventory/) · [Live interactive lab](https://danielzhao0422.github.io/demand-forecasting-inventory/demo/) · [Technical notes](https://danielzhao0422.github.io/demand-forecasting-inventory/technical.html) · [Local preview](#preview-locally)
 
 [![Preview of the case study comparing forecast error and order loss](docs/assets/previews/case-study.png)](docs/assets/previews/case-study.png)
 [![Preview of the decision optimizer showing the critical fractile and alternative orders](docs/assets/previews/optimizer.png)](docs/assets/previews/optimizer.png)
